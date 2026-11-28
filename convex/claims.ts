@@ -70,7 +70,7 @@ export const submit = internalMutation({
     const cls = a.cls.trim().slice(0, 20);
     const email = a.email.trim().toLowerCase().slice(0, 100);
     if (!ig || !cls || !email) return { error: "請完整填寫班級、IG 帳號與電子郵件" };
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email)) return { error: "電子郵件格式不正確" };
+    if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "電子郵件格式不正確" };
     const r = await ctx.db.query("claims").withIndex("by_ig", (q) => q.eq("ig", ig)).unique();
     if (!r) return { error: "找不到此 IG 帳號在領獎名單中，請確認拼字" };
     if (r.claimed) return { error: "此 IG 帳號已申請過，每人限申請一次" };

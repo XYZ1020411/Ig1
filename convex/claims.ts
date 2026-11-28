@@ -32,17 +32,50 @@ export const list = internalQuery({
   },
 });
 
+export const getSettings = internalQuery({
+  args: {},
+  handler: async (ctx) => await ctx.db.query("applicationSettings")
+    .withIndex("by_key", (q) => q.eq("key", "main")).unique(),
+});
+
+export const saveSettings = internalMutation({
+  args: {
+    enabled: v.boolean(), title: v.string(), description: v.string(),
+    startAt: v.number(), endAt: v.number(),
+  },
+  handler: async (ctx, a) => {
+    if (a.endAt <= a.startAt) throw new Error("截止時間必須晚於開始時間");
+    const old = await ctx.db.query("applicationSettings")
+      .withIndex("by_key", (q) => q.eq("key", "main")).unique();
+    const data = { ...a, title: a.title.trim().slice(0, 80), description: a.description.trim().slice(0, 500), updatedAt: Date.now() };
+    if (old) await ctx.db.patch(old._id, data);
+    else await ctx.db.insert("applicationSettings", { key: "main", ...data });
+    return { ok: true };
+  },
+});
+
 export const submit = internalMutation({
   args: { ig: v.string(), cls: v.string(), email: v.string() },
   handler: async (ctx, a) => {
     await ensureSeed(ctx);
+    const settings = await ctx.db.query("applicationSettings")
+      .withIndex("by_key", (q) => q.eq("key", "main")).unique();
+    const now = Date.now();
+    if (settings) {
+      if (!settings.enabled) return { error: "目前尚未開放申請" };
+      if (now < settings.startAt) return { error: "申請尚未開始，請於開放時間再試" };
+      if (now > settings.endAt) return { error: "申請時間已截止" };
+    }
     const ig = a.ig.trim().replace(/^@/, "").toLowerCase();
     const cls = a.cls.trim().slice(0, 20);
-    const email = a.email.trim().slice(0, 100);
+    const email = a.email.trim().toLowerCase().slice(0, 100);
     if (!ig || !cls || !email) return { error: "請完整填寫班級、IG 帳號與電子郵件" };
-    if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "電子郵件格式不正確" };
+    if (!/^\\S+@\\S+\\.\\S+$/.test(email)) return { error: "電子郵件格式不正確" };
     const r = await ctx.db.query("claims").withIndex("by_ig", (q) => q.eq("ig", ig)).unique();
     if (!r) return { error: "找不到此 IG 帳號在領獎名單中，請確認拼字" };
+    if (r.claimed) return { error: "此 IG 帳號已申請過，每人限申請一次" };
+    const emailMatches = await ctx.db.query("claims").withIndex("by_email", (q) => q.eq("email", email)).collect();
+    if (emailMatches.some((x: any) => x.claimed)) return { error: "此 Email 已申請過，每人限申請一次" };
     await ctx.db.patch(r._id, { cls, email, claimed: true, time: new Date().toISOString() });
     return { ok: true, date: r.date, name: r.name, ig: r.igDisplay, cls, email };
   },

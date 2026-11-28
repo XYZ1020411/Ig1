@@ -21,7 +21,7 @@ button.g{background:transparent;color:var(--ac);border:1px solid var(--ac);paddi
 </style></head><body><div class="w">
 
 <div id="user">
-<h1>🎁 領獎登記</h1><p class="s">請填寫資料，登記後會顯示領取時間與地點。</p>
+<h1>🎁 領獎登記</h1><p class="s" id="applyInfo">請填寫資料，登記後會顯示領取時間與地點。</p>
 <div class="c">
 <label>班級</label><input id="cls" placeholder="例如：801">
 <label>IG 帳號</label><input id="ig" placeholder="例如：math_lover_ray（不用加 @）" autocapitalize="off">
@@ -36,7 +36,7 @@ button.g{background:transparent;color:var(--ac);border:1px solid var(--ac);paddi
 <h1>管理員後台</h1>
 <div id="login" class="c"><label>密碼</label><input id="pw" type="password" onkeydown="if(event.key==='Enter')doLogin()"><button onclick="doLogin()">登入</button><div id="lm" class="m"></div></div>
 <div id="panel" class="hide">
-<div class="c"><b id="stat"></b>
+<div class="c"><h3>限時申請管理</h3><label>申請名稱</label><input id="appTitle" placeholder="例如：培英限時領獎申請"><label>申請說明</label><input id="appDesc" placeholder="申請注意事項"><label>開始時間</label><input id="appStart" type="datetime-local"><label>截止時間</label><input id="appEnd" type="datetime-local"><label><input id="appEnabled" type="checkbox" style="width:auto"> 開放申請</label><button onclick="saveApplication()">儲存限時申請設定</button><div id="appMsg" class="m"></div></div>\n<div class="c"><b id="stat"></b>
 <div class="t"><table><thead><tr><th>IG</th><th>姓名</th><th>日期</th><th>狀態</th><th>班級</th><th>Email</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table></div>
 <button onclick="csv()">匯出 CSV</button> <button class="g" onclick="back()">返回前台</button></div>
 </div></div>
@@ -51,7 +51,7 @@ async function api(path,body){
  catch(e){return {error:"連線失敗，請稍後再試"}}}
 function show(el,t,c){el.className="m "+c;el.textContent=t}
 function mailBody(r){return `${r.name} 你好，\n\n恭喜你獲得獎品！領取資訊如下：\n\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🏫 班級：${r.cls||""}\n\n請於當天準時前往領取，並出示 IG 帳號（${r.ig}）作為憑證。\n\n如有問題請回覆此信。`}
-async function submitClaim(){
+async function loadApplication(){\n const r=await api("/application/status",{}); if(r.error)return;\n const s=r.settings; const info=document.getElementById("applyInfo"),btn=document.querySelector("#user button");\n if(s){info.textContent=`${s.title}：${s.description||"限時受理"}（${new Date(s.startAt).toLocaleString()} 至 ${new Date(s.endAt).toLocaleString()}）`; }\n if(!r.open){btn.disabled=true;btn.textContent="目前未開放申請";btn.style.opacity=".55";}\n}\nloadApplication();\nasync function submitClaim(){
  const m=document.getElementById("msg");
  if(!cls_.value.trim()||!ig_.value.trim()||!em_.value.trim())return show(m,"請完整填寫班級、IG 帳號與電子郵件","er");
  show(m,"送出中…","ok");
@@ -74,8 +74,8 @@ function back(){admin.classList.add("hide");user.classList.remove("hide");panel.
 async function doLogin(){
  const r=await api("/admin/list",{password:pw.value});
  if(r.error)return show(lm,r.error,"er");
- PW=pw.value;login.classList.add("hide");panel.classList.remove("hide");draw(r.rows)}
-async function refresh(){const r=await api("/admin/list",{password:PW});if(!r.error)draw(r.rows)}
+ PW=pw.value;login.classList.add("hide");panel.classList.remove("hide");draw(r.rows);loadAdminSettings()}
+async function loadAdminSettings(){const r=await api("/admin/settings",{password:PW});if(r.error)return;const s=r.settings;if(!s)return;appTitle.value=s.title;appDesc.value=s.description;appStart.value=new Date(s.startAt-Date.now()%60000).toISOString().slice(0,16);appEnd.value=new Date(s.endAt-Date.now()%60000).toISOString().slice(0,16);appEnabled.checked=s.enabled}\nasync function saveApplication(){const startAt=new Date(appStart.value).getTime(),endAt=new Date(appEnd.value).getTime();if(!appTitle.value.trim()||!Number.isFinite(startAt)||!Number.isFinite(endAt)||endAt<=startAt)return show(appMsg,"請填寫名稱及正確的開始、截止時間","er");const r=await api("/admin/settings/save",{password:PW,enabled:appEnabled.checked,title:appTitle.value,description:appDesc.value,startAt,endAt});if(r.error)return show(appMsg,r.error,"er");show(appMsg,"限時申請設定已儲存","ok");loadApplication()}\nasync function refresh(){const r=await api("/admin/list",{password:PW});if(!r.error)draw(r.rows)}
 function draw(a){ROWS=a;
  stat.textContent=`已登記 ${a.filter(x=>x.claimed).length} / ${a.length}　已領取 ${a.filter(x=>x.picked).length}`;
  tb.innerHTML=a.map(r=>`<tr><td>${r.ig}</td><td>${r.name}</td>

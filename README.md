@@ -14,3 +14,8 @@
 5. Cloudflare Pages 連接此 GitHub Repository，Build command 留空，Build output directory 設為根目錄。
 
 管理員密碼不應提交到 GitHub。未設定 `ADMIN_PASSWORD` 時，管理員登入會被拒絕。
+
+
+## Cloudflare Pages
+
+已建立 Pages 專案：`ig1`。正式網址：`https://ig1-153.pages.dev`。GitHub `main` 分支已連接；此靜態網站不需要前端建置指令，輸出目錄為根目錄。

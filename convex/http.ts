@@ -81,8 +81,7 @@ post("/claim", async (ctx, b) => {
     `班級：${result.cls}`,
     `申請者 Email：${result.email}`,
     `領取日期：${result.date}`,
-  ].join("
-");
+  ].join("\n");
   const applicantText = [
     `${result.name} 你好：`,
     "",
@@ -93,8 +92,7 @@ post("/claim", async (ctx, b) => {
     `IG 帳號：${result.ig}`,
     "",
     "請於指定日期前往領取，並出示 IG 帳號作為憑證。",
-  ].join("
-");
+  ].join("\n");
 
   const [adminMail, applicantMail] = await Promise.all([
     sendEmail(adminEmail, "培英領獎登記：收到新的申請", adminText),

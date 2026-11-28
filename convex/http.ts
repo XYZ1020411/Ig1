@@ -23,19 +23,23 @@ function post(path: string, fn: (ctx: any, b: any) => Promise<Response>) {
 }
 
 async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM;
-  if (!key || !from || !to) return false;
+  const url = process.env.ZOHO_BRIDGE_URL;
+  const token = process.env.ZOHO_BRIDGE_TOKEN;
+  const from = process.env.ZOHO_EMAIL;
+  const password = process.env.ZOHO_APP_PASSWORD;
+  if (!url || !token || !from || !password || !to) return false;
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch(url, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${key}`,
+        "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from, to: [to], subject, text }),
+      body: JSON.stringify({ from, password, to, subject, text }),
     });
-    return response.ok;
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result?.ok === true;
   } catch {
     return false;
   }

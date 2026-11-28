@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>領獎登記</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1c1e26;--mu:#6b7080;--ac:#4f46e5;--bd:#dfe2ec;--ok:#16a34a;--er:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14151b;--card:#1e2029;--tx:#eceef5;--mu:#9ba0b3;--ac:#818cf8;--bd:#32364a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+.w{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:8px 0 4px}p.s{color:var(--mu);margin:0 0 16px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:16px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;margin-top:14px}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--ac);padding:6px 10px;margin:2px;font-size:13px}
+.m{margin-top:12px;padding:12px;border-radius:10px;font-size:14px;display:none;white-space:pre-line}
+.m.ok{display:block;background:rgba(22,163,74,.12);color:var(--ok)}.m.er{display:block;background:rgba(220,38,38,.12);color:var(--er)}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--bd);padding:8px 6px;text-align:left;white-space:nowrap}
+.lk{text-align:center;margin-top:20px}.lk a{color:var(--mu);font-size:13px;cursor:pointer;text-decoration:underline}
+.hide{display:none}.tag{padding:2px 8px;border-radius:99px;font-size:12px}.y{background:rgba(22,163,74,.15);color:var(--ok)}.n{background:rgba(107,112,128,.15);color:var(--mu)}
+</style></head><body><div class="w">
+
+<div id="user">
+<h1>🎁 領獎登記</h1><p class="s">請填寫資料，登記後會顯示領取時間與地點。</p>
+<div class="c">
+<label>班級</label><input id="cls" placeholder="例如：801">
+<label>IG 帳號</label><input id="ig" placeholder="例如：math_lover_ray（不用加 @）" autocapitalize="off">
+<label>電子郵件</label><input id="em" type="email" placeholder="you@example.com">
+<button onclick="submitClaim()">送出登記</button>
+<div id="msg" class="m"></div>
+</div>
+<div class="lk"><a onclick="showAdmin()">管理員後台</a></div>
+</div>
+
+<div id="admin" class="hide">
+<h1>管理員後台</h1>
+<div id="login" class="c"><label>密碼</label><input id="pw" type="password" onkeydown="if(event.key==='Enter')doLogin()"><button onclick="doLogin()">登入</button><div id="lm" class="m"></div></div>
+<div id="panel" class="hide">
+<div class="c"><b id="stat"></b>
+<div class="t"><table><thead><tr><th>IG</th><th>姓名</th><th>日期</th><th>狀態</th><th>班級</th><th>Email</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table></div>
+<button onclick="csv()">匯出 CSV</button> <button class="g" onclick="back()">返回前台</button></div>
+</div></div>
+
+</div>
+<script>
+const API="https://adorable-hedgehog-863.convex.site";
+const PLACE="新竹市東區培英國中 前門";
+let PW="",ROWS=[];
+async function api(path,body){
+ try{const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});return await r.json()}
+ catch(e){return {error:"連線失敗，請稍後再試"}}}
+function show(el,t,c){el.className="m "+c;el.textContent=t}
+function mailBody(r){return `${r.name} 你好，\n\n恭喜你獲得獎品！領取資訊如下：\n\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🏫 班級：${r.cls||""}\n\n請於當天準時前往領取，並出示 IG 帳號（${r.ig}）作為憑證。\n\n如有問題請回覆此信。`}
+async function submitClaim(){
+ const m=document.getElementById("msg");
+ if(!cls_.value.trim()||!ig_.value.trim()||!em_.value.trim())return show(m,"請完整填寫班級、IG 帳號與電子郵件","er");
+ show(m,"送出中…","ok");
+ const r=await api("/claim",{cls:cls_.value,ig:ig_.value,email:em_.value});
+ if(r.error)return show(m,r.error,"er");
+ show(m,`登記成功！\n📍 地點：${PLACE}\n📅 日期：${r.date}`,"ok");
+}
+const cls_=document.getElementById("cls"),ig_=document.getElementById("ig"),em_=document.getElementById("em");
+function showAdmin(){user.classList.add("hide");admin.classList.remove("hide")}
+function back(){admin.classList.add("hide");user.classList.remove("hide");panel.classList.add("hide");login.classList.remove("hide");pw.value="";PW=""}
+async function doLogin(){
+ const r=await api("/admin/list",{password:pw.value});
+ if(r.error)return show(lm,r.error,"er");
+ PW=pw.value;login.classList.add("hide");panel.classList.remove("hide");draw(r.rows)}
+async function refresh(){const r=await api("/admin/list",{password:PW});if(!r.error)draw(r.rows)}
+function draw(a){ROWS=a;
+ stat.textContent=`已登記 ${a.filter(x=>x.claimed).length} / ${a.length}　已領取 ${a.filter(x=>x.picked).length}`;
+ tb.innerHTML=a.map(r=>`<tr><td>${r.ig}</td><td>${r.name}</td>
+ <td><select onchange="setDate('${r.key}',this.value)" style="padding:4px;width:auto"><option ${r.date=="12/14"?"selected":""}>12/14</option><option ${r.date=="12/15"?"selected":""}>12/15</option></select></td>
+ <td><span class="tag ${r.claimed?"y":"n"}">${r.picked?"已領取":r.claimed?"已登記":"未登記"}</span></td>
+ <td>${r.cls||"-"}</td><td>${r.email||"-"}</td>
+ <td>${r.claimed?`<button class="g" onclick="mail('${r.key}')">寄信</button><button class="g" onclick="pick('${r.key}')">${r.picked?"取消":"已領"}</button>`:""}</td></tr>`).join("")}
+async function setDate(k,v){await api("/admin/date",{password:PW,key:k,date:v});refresh()}
+async function pick(k){await api("/admin/pick",{password:PW,key:k});refresh()}
+function mail(k){const r=ROWS.find(x=>x.key===k);location.href=`mailto:${r.email}?subject=${encodeURIComponent("領獎通知："+r.date+" 於培英國中前門領取")}&body=${encodeURIComponent(mailBody(r))}`}
+function csv(){const rows=[["IG","姓名","班級","Email","日期","已登記","已領取"],...ROWS.map(r=>[r.ig,r.name,r.cls,r.email,r.date,r.claimed?"是":"否",r.picked?"是":"否"])];
+ const b=new Blob(["\ufeff"+rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="claims.csv";a.click()}
+</script></body></html>

@@ -44,7 +44,7 @@ export const submit = internalMutation({
     const r = await ctx.db.query("claims").withIndex("by_ig", (q) => q.eq("ig", ig)).unique();
     if (!r) return { error: "找不到此 IG 帳號在領獎名單中，請確認拼字" };
     await ctx.db.patch(r._id, { cls, email, claimed: true, time: new Date().toISOString() });
-    return { ok: true, date: r.date };
+    return { ok: true, date: r.date, name: r.name, ig: r.igDisplay, cls, email };
   },
 });
 

@@ -59,7 +59,7 @@ async function sendEmail(to: string, subject: string, text: string): Promise<Mai
   }
 }
 
-post("/claim", async (ctx, b) => {
+post("/application/status", async (ctx) => {\n  const settings = await ctx.runQuery(internal.claims.getSettings, {});\n  const now = Date.now();\n  const open = !settings || (settings.enabled && now >= settings.startAt && now <= settings.endAt);\n  return out({ settings: settings ?? null, open, now });\n});\n\npost("/claim", async (ctx, b) => {
   const result: any = await ctx.runMutation(internal.claims.submit, {
     ig: String(b.ig ?? ""), cls: String(b.cls ?? ""), email: String(b.email ?? ""),
   });
@@ -98,7 +98,7 @@ post("/claim", async (ctx, b) => {
   });
 });
 
-post("/admin/list", async (ctx, b) => {
+post("/admin/settings", async (ctx, b) => {\n  if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);\n  return out({ settings: await ctx.runQuery(internal.claims.getSettings, {}) });\n});\npost("/admin/settings/save", async (ctx, b) => {\n  if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);\n  await ctx.runMutation(internal.claims.saveSettings, {\n    enabled: Boolean(b.enabled), title: String(b.title ?? ""), description: String(b.description ?? ""),\n    startAt: Number(b.startAt), endAt: Number(b.endAt),\n  });\n  return out({ ok: true });\n});\n\npost("/admin/list", async (ctx, b) => {
   if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
   await ctx.runMutation(internal.claims.seed, {});
   return out({ rows: await ctx.runQuery(internal.claims.list, {}) });

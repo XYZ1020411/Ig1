@@ -57,9 +57,15 @@ async function submitClaim(){
  show(m,"送出中…","ok");
  const r=await api("/claim",{cls:cls_.value,ig:ig_.value,email:em_.value});
  if(r.error)return show(m,r.error,"er");
- const mailStatus = r.emails && r.emails.admin && r.emails.applicant
-   ? "\\n通知信已寄出。"
-   : "\\n申請已保存，但 Email 通知尚未完成，請聯絡管理員。";
+ const adminState = r.emails?.admin ? "成功" : "失敗";
+ const applicantState = r.emails?.applicant ? "成功" : "失敗";
+ const details = [
+   `管理員通知：${adminState}${r.emailErrors?.admin ? "（" + r.emailErrors.admin + "）" : ""}`,
+   `申請者通知：${applicantState}${r.emailErrors?.applicant ? "（" + r.emailErrors.applicant + "）" : ""}`
+ ];
+ const mailStatus = r.emails?.admin && r.emails?.applicant
+   ? "\\n兩封通知信均已由郵件服務接受。"
+   : "\\n郵件通知診斷：\\n" + details.join("\\n");
  show(m,`登記成功！\\n📍 地點：${PLACE}\\n📅 日期：${r.date}${mailStatus}`,"ok");
 }
 const cls_=document.getElementById("cls"),ig_=document.getElementById("ig"),em_=document.getElementById("em");

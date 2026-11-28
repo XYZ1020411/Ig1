@@ -59,7 +59,14 @@ async function sendEmail(to: string, subject: string, text: string): Promise<Mai
   }
 }
 
-post("/application/status", async (ctx) => {\n  const settings = await ctx.runQuery(internal.claims.getSettings, {});\n  const now = Date.now();\n  const open = !settings || (settings.enabled && now >= settings.startAt && now <= settings.endAt);\n  return out({ settings: settings ?? null, open, now });\n});\n\npost("/claim", async (ctx, b) => {
+post("/application/status", async (ctx) => {
+  const settings = await ctx.runQuery(internal.claims.getSettings, {});
+  const now = Date.now();
+  const open = !settings || (settings.enabled && now >= settings.startAt && now <= settings.endAt);
+  return out({ settings: settings ?? null, open, now });
+});
+
+post("/claim", async (ctx, b) => {
   const result: any = await ctx.runMutation(internal.claims.submit, {
     ig: String(b.ig ?? ""), cls: String(b.cls ?? ""), email: String(b.email ?? ""),
   });
@@ -74,7 +81,8 @@ post("/application/status", async (ctx) => {\n  const settings = await ctx.runQu
     `班級：${result.cls}`,
     `申請者 Email：${result.email}`,
     `領取日期：${result.date}`,
-  ].join("\n");
+  ].join("
+");
   const applicantText = [
     `${result.name} 你好：`,
     "",
@@ -85,7 +93,8 @@ post("/application/status", async (ctx) => {\n  const settings = await ctx.runQu
     `IG 帳號：${result.ig}`,
     "",
     "請於指定日期前往領取，並出示 IG 帳號作為憑證。",
-  ].join("\n");
+  ].join("
+");
 
   const [adminMail, applicantMail] = await Promise.all([
     sendEmail(adminEmail, "培英領獎登記：收到新的申請", adminText),
@@ -98,7 +107,20 @@ post("/application/status", async (ctx) => {\n  const settings = await ctx.runQu
   });
 });
 
-post("/admin/settings", async (ctx, b) => {\n  if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);\n  return out({ settings: await ctx.runQuery(internal.claims.getSettings, {}) });\n});\npost("/admin/settings/save", async (ctx, b) => {\n  if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);\n  await ctx.runMutation(internal.claims.saveSettings, {\n    enabled: Boolean(b.enabled), title: String(b.title ?? ""), description: String(b.description ?? ""),\n    startAt: Number(b.startAt), endAt: Number(b.endAt),\n  });\n  return out({ ok: true });\n});\n\npost("/admin/list", async (ctx, b) => {
+post("/admin/settings", async (ctx, b) => {
+  if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
+  return out({ settings: await ctx.runQuery(internal.claims.getSettings, {}) });
+});
+post("/admin/settings/save", async (ctx, b) => {
+  if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
+  await ctx.runMutation(internal.claims.saveSettings, {
+    enabled: Boolean(b.enabled), title: String(b.title ?? ""), description: String(b.description ?? ""),
+    startAt: Number(b.startAt), endAt: Number(b.endAt),
+  });
+  return out({ ok: true });
+});
+
+post("/admin/list", async (ctx, b) => {
   if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
   await ctx.runMutation(internal.claims.seed, {});
   return out({ rows: await ctx.runQuery(internal.claims.list, {}) });

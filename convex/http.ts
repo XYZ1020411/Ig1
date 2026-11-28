@@ -56,7 +56,7 @@ post("/claim", async (ctx, b) => {
     `班級：${result.cls}`,
     `申請者 Email：${result.email}`,
     `領取日期：${result.date}`,
-  ].join("\\n");
+  ].join("\n");
   const applicantText = [
     `${result.name} 你好：`,
     "",

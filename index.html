@@ -51,7 +51,14 @@ async function api(path,body){
  catch(e){return {error:"連線失敗，請稍後再試"}}}
 function show(el,t,c){el.className="m "+c;el.textContent=t}
 function mailBody(r){return `${r.name} 你好，\n\n恭喜你獲得獎品！領取資訊如下：\n\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🏫 班級：${r.cls||""}\n\n請於當天準時前往領取，並出示 IG 帳號（${r.ig}）作為憑證。\n\n如有問題請回覆此信。`}
-async function loadApplication(){\n const r=await api("/application/status",{}); if(r.error)return;\n const s=r.settings; const info=document.getElementById("applyInfo"),btn=document.querySelector("#user button");\n if(s){info.textContent=`${s.title}：${s.description||"限時受理"}（${new Date(s.startAt).toLocaleString()} 至 ${new Date(s.endAt).toLocaleString()}）`; }\n if(!r.open){btn.disabled=true;btn.textContent="目前未開放申請";btn.style.opacity=".55";}\n}\nloadApplication();\nasync function submitClaim(){
+async function loadApplication(){
+ const r=await api("/application/status",{}); if(r.error)return;
+ const s=r.settings; const info=document.getElementById("applyInfo"),btn=document.querySelector("#user button");
+ if(s){info.textContent=`${s.title}：${s.description||"限時受理"}（${new Date(s.startAt).toLocaleString()} 至 ${new Date(s.endAt).toLocaleString()}）`; }
+ if(!r.open){btn.disabled=true;btn.textContent="目前未開放申請";btn.style.opacity=".55";}
+}
+loadApplication();
+async function submitClaim(){
  const m=document.getElementById("msg");
  if(!cls_.value.trim()||!ig_.value.trim()||!em_.value.trim())return show(m,"請完整填寫班級、IG 帳號與電子郵件","er");
  show(m,"送出中…","ok");

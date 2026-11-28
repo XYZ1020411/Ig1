@@ -12,5 +12,14 @@ export default defineSchema({
     cls: v.optional(v.string()),
     email: v.optional(v.string()),
     time: v.optional(v.string()),
-  }).index("by_ig", ["ig"]),
+  }).index("by_ig", ["ig"]).index("by_email", ["email"]),
+  applicationSettings: defineTable({
+    key: v.string(),
+    enabled: v.boolean(),
+    title: v.string(),
+    description: v.string(),
+    startAt: v.number(),
+    endAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
 });

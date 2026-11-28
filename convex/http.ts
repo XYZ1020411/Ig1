@@ -67,7 +67,7 @@ post("/claim", async (ctx, b) => {
     `IG 帳號：${result.ig}`,
     "",
     "請於指定日期前往領取，並出示 IG 帳號作為憑證。",
-  ].join("\\n");
+  ].join("\n");
 
   const [adminSent, applicantSent] = await Promise.all([
     sendEmail(adminEmail, "培英領獎登記：收到新的申請", adminText),

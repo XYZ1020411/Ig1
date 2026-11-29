@@ -7,6 +7,7 @@ export default defineSchema({
     igDisplay: v.string(),
     name: v.string(),
     date: v.string(),
+    pickupTime: v.optional(v.string()),
     claimed: v.boolean(),
     picked: v.boolean(),
     cls: v.optional(v.string()),

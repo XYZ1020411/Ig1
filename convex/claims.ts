@@ -41,13 +41,13 @@ export const getSettings = internalQuery({
 export const saveSettings = internalMutation({
   args: {
     enabled: v.boolean(), title: v.string(), description: v.string(),
-    startAt: v.number(), endAt: v.number(),\n    adminSubject: v.optional(v.string()), adminBody: v.optional(v.string()),\n    userSubject: v.optional(v.string()), userBody: v.optional(v.string()),
+    startAt: v.number(), endAt: v.number(),\n    adminSubject: v.optional(v.string()), adminBody: v.optional(v.string()),\n    userSubject: v.optional(v.string()), userBody: v.optional(v.string()),\n    deliveryTime: v.optional(v.string()), deliveryPlace: v.optional(v.string()),
   },
   handler: async (ctx, a) => {
     if (a.endAt <= a.startAt) throw new Error("截止時間必須晚於開始時間");
     const old = await ctx.db.query("applicationSettings")
       .withIndex("by_key", (q) => q.eq("key", "main")).unique();
-    const data = { ...a, title: a.title.trim().slice(0, 80), description: a.description.trim().slice(0, 500), updatedAt: Date.now() };
+    const data = { ...a, adminSubject: a.adminSubject ?? old?.adminSubject, adminBody: a.adminBody ?? old?.adminBody, userSubject: a.userSubject ?? old?.userSubject, userBody: a.userBody ?? old?.userBody, deliveryTime: a.deliveryTime ?? old?.deliveryTime, deliveryPlace: a.deliveryPlace ?? old?.deliveryPlace, title: a.title.trim().slice(0, 80), description: a.description.trim().slice(0, 500), updatedAt: Date.now() };
     if (old) await ctx.db.patch(old._id, data);
     else await ctx.db.insert("applicationSettings", { key: "main", ...data });
     return { ok: true };

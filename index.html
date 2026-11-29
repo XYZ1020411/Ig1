@@ -116,9 +116,9 @@ async function refresh(){const r=await api("/admin/list",{password:PW});if(!r.er
 function draw(a){ROWS=a;
  stat.textContent=`已登記 ${a.filter(x=>x.claimed).length} / ${a.length}　已領取 ${a.filter(x=>x.picked).length}`;
  tb.innerHTML=a.map(r=>`<tr><td>${r.ig}</td><td>${r.name}</td>
- <td><input value="\${r.date||""}" placeholder="例如 12/14" onchange="setDate('\${r.key}',this.value)" style="padding:4px;width:100px"></td>
- <td><input value="\${r.pickupTime||""}" placeholder="例如 12:30" onchange="setPickupTime('\${r.key}',this.value)" style="padding:4px;width:100px"></td>
- <td><span class="tag \${r.claimed?"y":"n"}">\${r.picked?"已領取":r.claimed?"已登記":"未登記"}</span></td>
+ <td><input value="${r.date||""}" placeholder="例如 12/14" onchange="setDate('${r.key}',this.value)" style="padding:4px;width:100px"></td>
+ <td><input value="${r.pickupTime||""}" placeholder="例如 12:30" onchange="setPickupTime('${r.key}',this.value)" style="padding:4px;width:100px"></td>
+ <td><span class="tag ${r.claimed?"y":"n"}">${r.picked?"已領取":r.claimed?"已登記":"未登記"}</span></td>
  <td>${r.cls||"-"}</td><td>${r.email||"-"}</td>
  <td>${r.claimed?`<button class="g" onclick="mail('${r.key}')">寄信</button><button class="g" onclick="pick('${r.key}')">${r.picked?"取消":"已領"}</button>`:""}</td></tr>`).join("")}
 async function setDate(k,v){const r=await api("/admin/date",{password:PW,key:k,date:v,pickupTime:ROWS.find(x=>x.key===k)?.pickupTime||"16:00"});if(r.error)alert(r.error);refresh()}

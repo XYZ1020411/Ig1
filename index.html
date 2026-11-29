@@ -121,7 +121,7 @@ function draw(a){ROWS=a;
  <td><span class="tag \${r.claimed?"y":"n"}">\${r.picked?"已領取":r.claimed?"已登記":"未登記"}</span></td>
  <td>${r.cls||"-"}</td><td>${r.email||"-"}</td>
  <td>${r.claimed?`<button class="g" onclick="mail('${r.key}')">寄信</button><button class="g" onclick="pick('${r.key}')">${r.picked?"取消":"已領"}</button>`:""}</td></tr>`).join("")}
-async function setDate(k,v){const r=await api("/admin/date",{password:PW,key:k,date:v});if(r.error)alert(r.error);refresh()}
+async function setDate(k,v){const r=await api("/admin/date",{password:PW,key:k,date:v,pickupTime:ROWS.find(x=>x.key===k)?.pickupTime||"16:00"});if(r.error)alert(r.error);refresh()}
 async function setPickupTime(k,v){const r=await api("/admin/date",{password:PW,key:k,date:ROWS.find(x=>x.key===k)?.date||"",pickupTime:v});if(r.error)alert(r.error);refresh()}
 async function pick(k){await api("/admin/pick",{password:PW,key:k});refresh()}
 function mail(k){const r=ROWS.find(x=>x.key===k);location.href=`mailto:${r.email}?subject=${encodeURIComponent("領獎通知："+r.date+" 於培英國中前門領取")}&body=${encodeURIComponent(mailBody(r))}`}

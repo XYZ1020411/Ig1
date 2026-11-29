@@ -72,10 +72,10 @@ post("/claim", async (ctx, b) => {
   });
   if (!result.ok) return out(result);
 
-  const place = "新竹市東區培英國中 前門";
+  const settings: any = await ctx.runQuery(internal.claims.getSettings, {});\n  const place = String(settings?.deliveryPlace || "新竹市東區培英國中 前門");
   const settings: any = await ctx.runQuery(internal.claims.getSettings, {});
   const adminEmail = process.env.ADMIN_EMAIL ?? "";
-  const timeText = "依活動公告";
+  const timeText = String(settings?.deliveryTime || "依活動公告");
   const vars: Record<string,string> = {
     "#名字": String(result.name ?? ""), "#IG": String(result.ig ?? ""),
     "#班級": String(result.cls ?? ""), "#Email": String(result.email ?? ""),
@@ -107,7 +107,7 @@ post("/admin/settings/save", async (ctx, b) => {
   if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
   await ctx.runMutation(internal.claims.saveSettings, {
     enabled: Boolean(b.enabled), title: String(b.title ?? ""), description: String(b.description ?? ""),
-    startAt: Number(b.startAt), endAt: Number(b.endAt),
+    startAt: Number(b.startAt), endAt: Number(b.endAt),\n    deliveryTime: String(b.deliveryTime ?? "依活動公告").slice(0, 100), deliveryPlace: String(b.deliveryPlace ?? "新竹市東區培英國中 前門").slice(0, 200),
   });
   return out({ ok: true });
 });

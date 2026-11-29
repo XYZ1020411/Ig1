@@ -10,11 +10,27 @@ const BASE: [string, string][] = [
 ];
 
 async function ensureSeed(ctx: any) {
-  if (await ctx.db.query("claims").first()) return;
+  const existing = await ctx.db.query("claims").collect();
+  if (existing.length) {
+    // Fill the default schedule once for the original 14 recipients.
+    // Preserve any date/time that an administrator has already customized.
+    for (let i = 0; i < BASE.length; i++) {
+      const ig = BASE[i][0].toLowerCase();
+      const row = existing.find((item: any) => item.ig === ig);
+      if (row && !row.pickupTime) {
+        await ctx.db.patch(row._id, {
+          date: i < 7 ? "12/14" : "12/15",
+          pickupTime: "16:00",
+        });
+      }
+    }
+    return;
+  }
   for (let i = 0; i < BASE.length; i++) {
     await ctx.db.insert("claims", {
       ig: BASE[i][0].toLowerCase(), igDisplay: BASE[i][0], name: BASE[i][1],
-      date: i < 7 ? "12/14" : "12/15", claimed: false, picked: false,
+      date: i < 7 ? "12/14" : "12/15", pickupTime: "16:00",
+      claimed: false, picked: false,
     });
   }
 }

@@ -79,7 +79,7 @@ post("/claim", async (ctx, b) => {
   const vars: Record<string,string> = {
     "#名字": String(result.name ?? ""), "#IG": String(result.ig ?? ""),
     "#班級": String(result.cls ?? ""), "#Email": String(result.email ?? ""),
-    "#日期": String(result.date ?? ""), "#時間": timeText,
+    "#日期": String(result.date ?? ""), "#時間": String(result.pickupTime || timeText),
     "#地點": place, "#申請名稱": String(settings?.title ?? "領獎登記"),
   };
   const fill = (template: string) => template.replace(/#名字|#IG|#班級|#Email|#日期|#時間|#地點|#申請名稱/g, (key) => vars[key] ?? "");
@@ -139,7 +139,7 @@ post("/admin/list", async (ctx, b) => {
 });
 post("/admin/date", async (ctx, b) => {
   if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
-  await ctx.runMutation(internal.claims.setDate, { key: String(b.key), date: String(b.date) });
+  await ctx.runMutation(internal.claims.setDate, { key: String(b.key), date: String(b.date), pickupTime: String(b.pickupTime ?? "") });
   return out({ ok: true });
 });
 post("/admin/pick", async (ctx, b) => {

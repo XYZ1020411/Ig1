@@ -73,30 +73,24 @@ post("/claim", async (ctx, b) => {
   if (!result.ok) return out(result);
 
   const place = "新竹市東區培英國中 前門";
+  const settings: any = await ctx.runQuery(internal.claims.getSettings, {});
   const adminEmail = process.env.ADMIN_EMAIL ?? "";
-  const adminText = [
-    "收到新的領獎申請。",
-    `姓名：${result.name}`,
-    `IG：${result.ig}`,
-    `班級：${result.cls}`,
-    `申請者 Email：${result.email}`,
-    `領取日期：${result.date}`,
-  ].join("\n");
-  const applicantText = [
-    `${result.name} 你好：`,
-    "",
-    "你的領獎申請已成功登記。",
-    `領取地點：${place}`,
-    `領取日期：${result.date}`,
-    `班級：${result.cls}`,
-    `IG 帳號：${result.ig}`,
-    "",
-    "請於指定日期前往領取，並出示 IG 帳號作為憑證。",
-  ].join("\n");
+  const timeText = "依活動公告";
+  const vars: Record<string,string> = {
+    "#名字": String(result.name ?? ""), "#IG": String(result.ig ?? ""),
+    "#班級": String(result.cls ?? ""), "#Email": String(result.email ?? ""),
+    "#日期": String(result.date ?? ""), "#時間": timeText,
+    "#地點": place, "#申請名稱": String(settings?.title ?? "領獎登記"),
+  };
+  const fill = (template: string) => template.replace(/#名字|#IG|#班級|#Email|#日期|#時間|#地點|#申請名稱/g, (key) => vars[key] ?? "");
+  const adminSubject = fill(settings?.adminSubject || "培英領獎登記：收到新的申請");
+  const adminText = fill(settings?.adminBody || "收到新的領獎申請。\\n姓名：#名字\\nIG：#IG\\n班級：#班級\\n申請者 Email：#Email\\n領取日期：#日期\\n領取時間：#時間");
+  const userSubject = fill(settings?.userSubject || "培英領獎登記成功通知");
+  const applicantText = fill(settings?.userBody || "#名字 你好：\\n\\n你的領獎申請已成功登記。\\n領取地點：#地點\\n領取日期：#日期\\n領取時間：#時間\\n班級：#班級\\nIG 帳號：#IG\\n\\n請於指定日期前往領取，並出示 IG 帳號作為憑證。");
 
   const [adminMail, applicantMail] = await Promise.all([
-    sendEmail(adminEmail, "培英領獎登記：收到新的申請", adminText),
-    sendEmail(result.email, "培英領獎登記成功通知", applicantText),
+    sendEmail(adminEmail, adminSubject, adminText),
+    sendEmail(result.email, userSubject, applicantText),
   ]);
   return out({
     ...result,
@@ -118,6 +112,25 @@ post("/admin/settings/save", async (ctx, b) => {
   return out({ ok: true });
 });
 
+post("/admin/email-templates", async (ctx, b) => {
+  if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
+  const s: any = await ctx.runQuery(internal.claims.getSettings, {});
+  return out({ templates: s ? { adminSubject: s.adminSubject, adminBody: s.adminBody, userSubject: s.userSubject, userBody: s.userBody } : {} });
+});
+post("/admin/email-templates/save", async (ctx, b) => {
+  if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
+  const old: any = await ctx.runQuery(internal.claims.getSettings, {});
+  if (!old) return out({ error: "請先儲存限時申請設定，再設定郵件範本" }, 400);
+  await ctx.runMutation(internal.claims.saveSettings, {
+    enabled: old.enabled, title: old.title, description: old.description,
+    startAt: old.startAt, endAt: old.endAt,
+    adminSubject: String(b.adminSubject ?? "").slice(0, 200),
+    adminBody: String(b.adminBody ?? "").slice(0, 10000),
+    userSubject: String(b.userSubject ?? "").slice(0, 200),
+    userBody: String(b.userBody ?? "").slice(0, 10000),
+  });
+  return out({ ok: true });
+});
 post("/admin/list", async (ctx, b) => {
   if (!authed(b.password)) return out({ error: "管理員密碼錯誤或尚未設定" }, 401);
   await ctx.runMutation(internal.claims.seed, {});

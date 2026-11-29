@@ -84,9 +84,9 @@ post("/claim", async (ctx, b) => {
   };
   const fill = (template: string) => template.replace(/#名字|#IG|#班級|#Email|#日期|#時間|#地點|#申請名稱/g, (key) => vars[key] ?? "");
   const adminSubject = fill(settings?.adminSubject || "培英領獎登記：收到新的申請");
-  const adminText = fill(settings?.adminBody || "收到新的領獎申請。\\n姓名：#名字\\nIG：#IG\\n班級：#班級\\n申請者 Email：#Email\\n領取日期：#日期\\n領取時間：#時間");
+  const adminText = fill(settings?.adminBody || "收到新的領獎申請。\n姓名：#名字\nIG：#IG\n班級：#班級\n申請者 Email：#Email\n領取日期：#日期\n領取時間：#時間");
   const userSubject = fill(settings?.userSubject || "培英領獎登記成功通知");
-  const applicantText = fill(settings?.userBody || "#名字 你好：\\n\\n你的領獎申請已成功登記。\\n領取地點：#地點\\n領取日期：#日期\\n領取時間：#時間\\n班級：#班級\\nIG 帳號：#IG\\n\\n請於指定日期前往領取，並出示 IG 帳號作為憑證。");
+  const applicantText = fill(settings?.userBody || "#名字 你好：\n\n你的領獎申請已成功登記。\n領取地點：#地點\n領取日期：#日期\n領取時間：#時間\n班級：#班級\nIG 帳號：#IG\n\n請於指定日期前往領取，並出示 IG 帳號作為憑證。");
 
   const [adminMail, applicantMail] = await Promise.all([
     sendEmail(adminEmail, adminSubject, adminText),

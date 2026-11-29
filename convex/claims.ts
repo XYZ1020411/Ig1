@@ -26,7 +26,7 @@ export const list = internalQuery({
   handler: async (ctx) => {
     const rows = await ctx.db.query("claims").collect();
     return rows.map((r) => ({
-      ig: r.igDisplay, key: r.ig, name: r.name, date: r.date,
+      ig: r.igDisplay, key: r.ig, name: r.name, date: r.date, pickupTime: r.pickupTime ?? "",
       claimed: r.claimed, picked: r.picked, cls: r.cls ?? "", email: r.email ?? "",
     }));
   },
@@ -84,16 +84,16 @@ export const submit = internalMutation({
       return { error: "此電子郵件已使用過，請勿重複申請；每個 Email 限登記一次" };
     }
     await ctx.db.patch(r._id, { cls, email, claimed: true, time: new Date().toISOString() });
-    return { ok: true, date: r.date, name: r.name, ig: r.igDisplay, cls, email };
+    return { ok: true, date: r.date, pickupTime: r.pickupTime ?? "", name: r.name, ig: r.igDisplay, cls, email };
   },
 });
 
 export const setDate = internalMutation({
-  args: { key: v.string(), date: v.string() },
+  args: { key: v.string(), date: v.string(), pickupTime: v.optional(v.string()) },
   handler: async (ctx, a) => {
-    if (a.date !== "12/14" && a.date !== "12/15") return;
+    if (!a.date.trim() || a.date.length > 30) return;
     const r = await ctx.db.query("claims").withIndex("by_ig", (q) => q.eq("ig", a.key)).unique();
-    if (r) await ctx.db.patch(r._id, { date: a.date });
+    if (r) await ctx.db.patch(r._id, { date: a.date.trim(), pickupTime: (a.pickupTime ?? "").trim().slice(0, 50) });
   },
 });
 

@@ -41,7 +41,7 @@ export const getSettings = internalQuery({
 export const saveSettings = internalMutation({
   args: {
     enabled: v.boolean(), title: v.string(), description: v.string(),
-    startAt: v.number(), endAt: v.number(),
+    startAt: v.number(), endAt: v.number(),\n    adminSubject: v.optional(v.string()), adminBody: v.optional(v.string()),\n    userSubject: v.optional(v.string()), userBody: v.optional(v.string()),
   },
   handler: async (ctx, a) => {
     if (a.endAt <= a.startAt) throw new Error("截止時間必須晚於開始時間");

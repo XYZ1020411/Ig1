@@ -74,8 +74,12 @@ export const submit = internalMutation({
     const r = await ctx.db.query("claims").withIndex("by_ig", (q) => q.eq("ig", ig)).unique();
     if (!r) return { error: "找不到此 IG 帳號在領獎名單中，請確認拼字" };
     if (r.claimed) return { error: "此 IG 帳號已申請過，每人限申請一次" };
-    const emailMatches = await ctx.db.query("claims").withIndex("by_email", (q) => q.eq("email", email)).collect();
-    if (emailMatches.some((x: any) => x.claimed)) return { error: "此 Email 已申請過，每人限申請一次" };
+    // Email is normalized to lowercase before lookup.
+    const emailMatches = await ctx.db.query("claims")
+      .withIndex("by_email", (q) => q.eq("email", email)).collect();
+    if (emailMatches.length > 0) {
+      return { error: "此電子郵件已使用過，請勿重複申請；每個 Email 限登記一次" };
+    }
     await ctx.db.patch(r._id, { cls, email, claimed: true, time: new Date().toISOString() });
     return { ok: true, date: r.date, name: r.name, ig: r.igDisplay, cls, email };
   },

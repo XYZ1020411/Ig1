@@ -10,6 +10,7 @@
 h1{font-size:24px;margin:8px 0 4px}p.s{color:var(--mu);margin:0 0 16px}
 .c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:16px}
 label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+.rules{border:1px solid var(--bd);border-radius:10px;background:var(--bg);padding:12px;margin:8px 0 14px}.rules h3{margin:0 0 8px;font-size:16px}.rules ol{padding-left:22px;margin:6px 0}.rules li{margin:5px 0;font-size:14px}.rules-scroll{max-height:190px;overflow:auto;padding-right:5px}.agree{display:flex;align-items:flex-start;gap:9px;font-size:14px;font-weight:600;margin-top:12px}.agree input{width:18px;height:18px;flex:0 0 auto;margin:2px 0 0}.submit-disabled{opacity:.45;cursor:not-allowed}
 input,select{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px}
 button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;margin-top:14px}
 button.g{background:transparent;color:var(--ac);border:1px solid var(--ac);padding:6px 10px;margin:2px;font-size:13px}
@@ -23,10 +24,24 @@ button.g{background:transparent;color:var(--ac);border:1px solid var(--ac);paddi
 <div id="user">
 <h1>🎁 領獎登記</h1><p class="s" id="applyInfo">請填寫資料，登記後會顯示領取時間與地點。</p>
 <div class="c">
+<div class="rules">
+<h3>申請規則與須知（請先詳閱）</h3>
+<div class="rules-scroll"><ol>
+<li>每位申請人限登記一次；同一電子郵件及同一 IG 帳號不得重複申請。</li>
+<li>請填寫本人正確的班級、IG 帳號及常用電子郵件。資料錯誤可能影響資格確認與通知。</li>
+<li>申請僅限管理員公告的開放期間，開始前或截止後均不受理。</li>
+<li>送出申請後請留意電子郵件通知；收到確認信不代表已通過資格審核或保證獲獎。</li>
+<li>領獎資格、名單、時間、地點及方式，以主辦單位後續通知為準；領取時可能需要核對身分或 IG 帳號。</li>
+<li>請勿冒用他人資料、重複申請或提供不實資訊；違規者可能被取消申請資格。</li>
+<li>請勿提供帳號密碼、簡訊驗證碼等敏感資訊。</li>
+<li>送出申請即表示已閱讀並同意上述規則，且同意資料僅用於本次申請、資格確認與通知。</li>
+</ol></div>
+<label class="agree"><input id="agreeRules" type="checkbox" onchange="updateSubmitState()"><span>我已完整閱讀並同意申請規則與須知</span></label>
+</div>
 <label>班級</label><input id="cls" placeholder="例如：801">
 <label>IG 帳號</label><input id="ig" placeholder="例如：math_lover_ray（不用加 @）" autocapitalize="off">
 <label>電子郵件</label><input id="em" type="email" placeholder="you@example.com">
-<button onclick="submitClaim()">送出登記</button>
+<button id="submitBtn" class="submit-disabled" disabled onclick="submitClaim()">請先閱讀並同意規則</button>
 <div id="msg" class="m"></div>
 </div>
 <div class="lk"><a onclick="showAdmin()">管理員後台</a></div>
@@ -58,8 +73,10 @@ async function loadApplication(){
  if(!r.open){btn.disabled=true;btn.textContent="目前未開放申請";btn.style.opacity=".55";}
 }
 loadApplication();
+function updateSubmitState(){const ok=document.getElementById("agreeRules").checked;const b=document.getElementById("submitBtn");b.disabled=!ok;b.classList.toggle("submit-disabled",!ok);b.textContent=ok?"送出登記":"請先閱讀並同意規則"}
 async function submitClaim(){
  const m=document.getElementById("msg");
+ if(!document.getElementById("agreeRules").checked)return show(m,"請先閱讀並勾選同意申請規則與須知","er");
  if(!cls_.value.trim()||!ig_.value.trim()||!em_.value.trim())return show(m,"請完整填寫班級、IG 帳號與電子郵件","er");
  show(m,"送出中…","ok");
  const r=await api("/claim",{cls:cls_.value,ig:ig_.value,email:em_.value});

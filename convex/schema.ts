@@ -20,6 +20,6 @@ export default defineSchema({
     description: v.string(),
     startAt: v.number(),
     endAt: v.number(),
-    updatedAt: v.number(),\n    adminSubject: v.optional(v.string()),\n    adminBody: v.optional(v.string()),\n    userSubject: v.optional(v.string()),\n    userBody: v.optional(v.string()),
+    updatedAt: v.number(),\n    adminSubject: v.optional(v.string()),\n    adminBody: v.optional(v.string()),\n    userSubject: v.optional(v.string()),\n    userBody: v.optional(v.string()),\n    deliveryTime: v.optional(v.string()),\n    deliveryPlace: v.optional(v.string()),
   }).index("by_key", ["key"]),
 });

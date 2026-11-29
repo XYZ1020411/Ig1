@@ -22,7 +22,7 @@ button.g{background:transparent;color:var(--ac);border:1px solid var(--ac);paddi
 </style></head><body><div class="w">
 
 <div id="user">
-<h1>🎁 領獎登記</h1><p class="s" id="applyInfo">請填寫資料，登記後會顯示領取時間與地點。</p>
+<h1>🎁 領獎登記</h1><p class="s" id="applyInfo">請填寫資料，登記後會顯示領取時間與地點。</p><p class="s">預設領取時間為 16:00；若時間不方便，請聯絡管理員協調調整。</p>
 <div class="c">
 <div class="rules">
 <h3>申請規則與須知（請先詳閱）</h3>
@@ -73,7 +73,7 @@ async function api(path,body){
  try{const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});return await r.json()}
  catch(e){return {error:"連線失敗，請稍後再試"}}}
 function show(el,t,c){el.className="m "+c;el.textContent=t}
-function mailBody(r){return `${r.name} 你好，\n\n恭喜你獲得獎品！領取資訊如下：\n\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🕒 時間：${r.pickupTime||"依活動公告"}\n🏫 班級：${r.cls||""}\n\n請於當天準時前往領取，並出示 IG 帳號（${r.ig}）作為憑證。\n\n如有問題請回覆此信。`}
+function mailBody(r){return `${r.name} 你好，\n\n恭喜你獲得獎品！領取資訊如下：\n\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🕒 時間：${r.pickupTime||"16:00"}\n如時間不方便，請聯絡管理員協調調整。\n🏫 班級：${r.cls||""}\n\n請於當天準時前往領取，並出示 IG 帳號（${r.ig}）作為憑證。\n\n如有問題請回覆此信。`}
 async function loadApplication(){
  const r=await api("/application/status",{}); if(r.error)return;
  const s=r.settings; const info=document.getElementById("applyInfo"),btn=document.querySelector("#user button");
@@ -98,7 +98,7 @@ async function submitClaim(){
  const mailStatus = r.emails?.admin && r.emails?.applicant
    ? "\n兩封通知信均已由郵件服務接受。"
    : "\n郵件通知診斷：\n" + details.join("\n");
- show(m,`登記成功！\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🕒 時間：${r.pickupTime||"依活動公告"}${mailStatus}`,"ok");
+ show(m,`登記成功！\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🕒 時間：${r.pickupTime||"16:00"}${mailStatus}`,"ok");
 }
 const cls_=document.getElementById("cls"),ig_=document.getElementById("ig"),em_=document.getElementById("em");
 function showAdmin(){user.classList.add("hide");admin.classList.remove("hide")}
@@ -110,7 +110,7 @@ async function doLogin(){
 function localDateTime(ms){const d=new Date(ms);const pad=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
 async function loadAdminSettings(){const r=await api("/admin/settings",{password:PW});if(r.error)return;const s=r.settings;if(!s)return;appTitle.value=s.title;appDesc.value=s.description;appStart.value=localDateTime(s.startAt);appEnd.value=localDateTime(s.endAt);appEnabled.checked=s.enabled;deliveryTime.value=s.deliveryTime||"依活動公告";deliveryPlace.value=s.deliveryPlace||"新竹市東區培英國中 前門"}
 async function saveApplication(){const startAt=new Date(appStart.value).getTime(),endAt=new Date(appEnd.value).getTime();if(!appTitle.value.trim()||!Number.isFinite(startAt)||!Number.isFinite(endAt)||endAt<=startAt)return show(appMsg,"請填寫名稱及正確的開始、截止時間","er");const r=await api("/admin/settings/save",{password:PW,enabled:appEnabled.checked,title:appTitle.value,description:appDesc.value,startAt,endAt,deliveryTime:deliveryTime.value,deliveryPlace:deliveryPlace.value});if(r.error)return show(appMsg,r.error,"er");show(appMsg,"限時申請設定已儲存","ok");loadApplication()}
-async function loadMailTemplates(){const r=await api("/admin/email-templates",{password:PW});if(r.error)return;const t=r.templates||{};adminMailSubject.value=t.adminSubject||"培英領獎登記：收到新的申請";adminMailBody.value=t.adminBody||"收到新的領獎申請。\n姓名：#名字\nIG：#IG\n班級：#班級\n申請者 Email：#Email\n領取日期：#日期\n領取時間：#時間";userMailSubject.value=t.userSubject||"培英領獎登記成功通知";userMailBody.value=t.userBody||"#名字 你好：\n\n你的領獎申請已成功登記。\n領取地點：#地點\n領取日期：#日期\n領取時間：#時間\n班級：#班級\nIG 帳號：#IG\n\n請於指定日期前往領取，並出示 IG 帳號作為憑證。"}
+async function loadMailTemplates(){const r=await api("/admin/email-templates",{password:PW});if(r.error)return;const t=r.templates||{};adminMailSubject.value=t.adminSubject||"培英領獎登記：收到新的申請";adminMailBody.value=t.adminBody||"收到新的領獎申請。\n姓名：#名字\nIG：#IG\n班級：#班級\n申請者 Email：#Email\n領取日期：#日期\n領取時間：#時間";userMailSubject.value=t.userSubject||"培英領獎登記成功通知";userMailBody.value=t.userBody||"#名字 你好：\n\n你的領獎申請已成功登記。\n領取地點：#地點\n領取日期：#日期\n領取時間：#時間\n班級：#班級\nIG 帳號：#IG\n\n若 16:00 領取時間不方便，請聯絡管理員協調調整。\n請於指定日期前往領取，並出示 IG 帳號作為憑證。"}
 async function saveMailTemplates(){const r=await api("/admin/email-templates/save",{password:PW,adminSubject:adminMailSubject.value,adminBody:adminMailBody.value,userSubject:userMailSubject.value,userBody:userMailBody.value});if(r.error)return show(mailTplMsg,r.error,"er");show(mailTplMsg,"郵件範本已儲存，之後的新申請將使用此內容。","ok")}
 async function refresh(){const r=await api("/admin/list",{password:PW});if(!r.error)draw(r.rows)}
 function draw(a){ROWS=a;

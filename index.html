@@ -60,7 +60,7 @@ button.g{background:transparent;color:var(--ac);border:1px solid var(--ac);paddi
 <div class="rules"><b>可用自動代入標籤</b><p style="font-size:13px;margin:6px 0">#名字　#IG　#班級　#Email　#日期　#時間　#地點　#申請名稱</p><p style="font-size:12px;color:var(--mu);margin:0">例如：#名字 你好，請於 #日期 #時間 到 #地點 領取。</p></div>
 <button onclick="saveMailTemplates()">儲存郵件範本</button><div id="mailTplMsg" class="m"></div></div>
 <div class="c"><b id="stat"></b>
-<div class="t"><table><thead><tr><th>IG</th><th>姓名</th><th>日期</th><th>狀態</th><th>班級</th><th>Email</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="t"><table><thead><tr><th>IG</th><th>姓名</th><th>領取日期</th><th>領取時間</th><th>狀態</th><th>班級</th><th>Email</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table></div>
 <button onclick="csv()">匯出 CSV</button> <button class="g" onclick="back()">返回前台</button></div>
 </div></div>
 
@@ -73,7 +73,7 @@ async function api(path,body){
  try{const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});return await r.json()}
  catch(e){return {error:"連線失敗，請稍後再試"}}}
 function show(el,t,c){el.className="m "+c;el.textContent=t}
-function mailBody(r){return `${r.name} 你好，\n\n恭喜你獲得獎品！領取資訊如下：\n\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🏫 班級：${r.cls||""}\n\n請於當天準時前往領取，並出示 IG 帳號（${r.ig}）作為憑證。\n\n如有問題請回覆此信。`}
+function mailBody(r){return `${r.name} 你好，\n\n恭喜你獲得獎品！領取資訊如下：\n\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🕒 時間：${r.pickupTime||"依活動公告"}\n🏫 班級：${r.cls||""}\n\n請於當天準時前往領取，並出示 IG 帳號（${r.ig}）作為憑證。\n\n如有問題請回覆此信。`}
 async function loadApplication(){
  const r=await api("/application/status",{}); if(r.error)return;
  const s=r.settings; const info=document.getElementById("applyInfo"),btn=document.querySelector("#user button");
@@ -98,7 +98,7 @@ async function submitClaim(){
  const mailStatus = r.emails?.admin && r.emails?.applicant
    ? "\n兩封通知信均已由郵件服務接受。"
    : "\n郵件通知診斷：\n" + details.join("\n");
- show(m,`登記成功！\n📍 地點：${PLACE}\n📅 日期：${r.date}${mailStatus}`,"ok");
+ show(m,`登記成功！\n📍 地點：${PLACE}\n📅 日期：${r.date}\n🕒 時間：${r.pickupTime||"依活動公告"}${mailStatus}`,"ok");
 }
 const cls_=document.getElementById("cls"),ig_=document.getElementById("ig"),em_=document.getElementById("em");
 function showAdmin(){user.classList.add("hide");admin.classList.remove("hide")}
@@ -116,13 +116,15 @@ async function refresh(){const r=await api("/admin/list",{password:PW});if(!r.er
 function draw(a){ROWS=a;
  stat.textContent=`已登記 ${a.filter(x=>x.claimed).length} / ${a.length}　已領取 ${a.filter(x=>x.picked).length}`;
  tb.innerHTML=a.map(r=>`<tr><td>${r.ig}</td><td>${r.name}</td>
- <td><select onchange="setDate('${r.key}',this.value)" style="padding:4px;width:auto"><option ${r.date=="12/14"?"selected":""}>12/14</option><option ${r.date=="12/15"?"selected":""}>12/15</option></select></td>
- <td><span class="tag ${r.claimed?"y":"n"}">${r.picked?"已領取":r.claimed?"已登記":"未登記"}</span></td>
+ <td><input value="\${r.date||""}" placeholder="例如 12/14" onchange="setDate('\${r.key}',this.value)" style="padding:4px;width:100px"></td>
+ <td><input value="\${r.pickupTime||""}" placeholder="例如 12:30" onchange="setPickupTime('\${r.key}',this.value)" style="padding:4px;width:100px"></td>
+ <td><span class="tag \${r.claimed?"y":"n"}">\${r.picked?"已領取":r.claimed?"已登記":"未登記"}</span></td>
  <td>${r.cls||"-"}</td><td>${r.email||"-"}</td>
  <td>${r.claimed?`<button class="g" onclick="mail('${r.key}')">寄信</button><button class="g" onclick="pick('${r.key}')">${r.picked?"取消":"已領"}</button>`:""}</td></tr>`).join("")}
-async function setDate(k,v){await api("/admin/date",{password:PW,key:k,date:v});refresh()}
+async function setDate(k,v){const r=await api("/admin/date",{password:PW,key:k,date:v});if(r.error)alert(r.error);refresh()}
+async function setPickupTime(k,v){const r=await api("/admin/date",{password:PW,key:k,date:ROWS.find(x=>x.key===k)?.date||"",pickupTime:v});if(r.error)alert(r.error);refresh()}
 async function pick(k){await api("/admin/pick",{password:PW,key:k});refresh()}
 function mail(k){const r=ROWS.find(x=>x.key===k);location.href=`mailto:${r.email}?subject=${encodeURIComponent("領獎通知："+r.date+" 於培英國中前門領取")}&body=${encodeURIComponent(mailBody(r))}`}
-function csv(){const rows=[["IG","姓名","班級","Email","日期","已登記","已領取"],...ROWS.map(r=>[r.ig,r.name,r.cls,r.email,r.date,r.claimed?"是":"否",r.picked?"是":"否"])];
+function csv(){const rows=[["IG","姓名","班級","Email","領取日期","領取時間","已登記","已領取"],...ROWS.map(r=>[r.ig,r.name,r.cls,r.email,r.date,r.pickupTime||"",r.claimed?"是":"否",r.picked?"是":"否"])];
  const b=new Blob(["\ufeff"+rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="claims.csv";a.click()}
 </script></body></html>
